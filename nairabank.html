@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Naira Bank Withdrawal</title>
+<style>
+    body {
+        background-color: #1a001a;
+        font-family: Arial, sans-serif;
+        color: white;
+        text-align: center;
+        margin: 0;
+        padding: 0;
+    }
+    header {
+        background: #4B0082;
+        color: #fff;
+        padding: 10px;
+        font-size: 20px;
+        text-shadow: 0 0 10px #ff00ff, 0 0 20px #ff00ff;
+    }
+    img {
+        margin-top: 10px;
+        width: 90%;
+        max-width: 400px;
+        border-radius: 10px;
+        box-shadow: 0 0 20px #ff00ff;
+    }
+    form {
+        margin-top: 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    input {
+        margin: 8px;
+        padding: 10px;
+        border: none;
+        width: 80%;
+        max-width: 400px;
+        border-radius: 5px;
+        font-size: 16px;
+    }
+    button {
+        background-color: #8A2BE2;
+        color: white;
+        padding: 12px 25px;
+        font-size: 18px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        margin-top: 10px;
+        box-shadow: 0 0 15px #ff00ff, 0 0 30px #ff00ff;
+        transition: transform 0.2s;
+    }
+    button:hover {
+        transform: scale(1.05);
+    }
+    .history {
+        margin-top: 30px;
+        width: 90%;
+        max-width: 600px;
+        margin-left: auto;
+        margin-right: auto;
+        background: rgba(255,255,255,0.1);
+        border-radius: 10px;
+        padding: 15px;
+        box-shadow: 0 0 15px #ff00ff;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        color: white;
+    }
+    th, td {
+        padding: 8px;
+        border-bottom: 1px solid #888;
+    }
+    th {
+        color: #ff66ff;
+    }
+</style>
+</head>
+<body>
+
+<header>Welcome to Naira Bank Withdrawal</header>
+
+<img src="https://i.postimg.cc/8CQmcw0m/IMG-20250807-120157-231.jpg" alt="Bank Image">
+
+<form id="withdrawForm">
+    <input type="text" id="bank" placeholder="Bank" required>
+    <input type="text" id="accountNumber" placeholder="Account Number" required>
+    <input type="text" id="accountName" placeholder="Account Name" required>
+    <input type="number" id="amount" placeholder="Amount" required>
+    <input type="text" id="telegramId" placeholder="Telegram ID" required>
+    <button type="submit">Withdraw</button>
+</form>
+
+<div class="history">
+    <h2>Withdrawal History</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Bank</th>
+                <th>Account No</th>
+                <th>Amount</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody id="historyTable"></tbody>
+    </table>
+</div>
+
+<script>
+    const form = document.getElementById("withdrawForm");
+    const historyTable = document.getElementById("historyTable");
+
+    function loadHistory() {
+        const withdrawals = JSON.parse(localStorage.getItem("withdrawals")) || [];
+        historyTable.innerHTML = withdrawals.map(w => `
+            <tr>
+                <td>${w.bank}</td>
+                <td>${w.accountNumber}</td>
+                <td>${w.amount}</td>
+                <td>${w.date}</td>
+            </tr>
+        `).join("");
+    }
+
+    form.addEventListener("submit", function(e) {
+        e.preventDefault();
+
+        const lastWithdrawDate = localStorage.getItem("lastWithdrawDate");
+        const today = new Date().toDateString();
+
+        if (lastWithdrawDate === today) {
+            alert("❌ You can only withdraw once per day!");
+            return;
+        }
+
+        const bank = document.getElementById("bank").value.trim();
+        const accountNumber = document.getElementById("accountNumber").value.trim();
+        const accountName = document.getElementById("accountName").value.trim();
+        const amount = document.getElementById("amount").value.trim();
+        const telegramId = document.getElementById("telegramId").value.trim();
+
+        const data = {
+            Bank: bank,
+            "Account Number": accountNumber,
+            "Account Name": accountName,
+            Amount: amount,
+            "Telegram ID": telegramId
+        };
+
+        // Save to SheetDB
+        fetch("https://sheetdb.io/api/v1/nuzmgjwaxb5e6", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ data: [data] })
+        }).then(response => response.json())
+          .then(() => {
+              alert("✅ Withdrawal request submitted!");
+
+              // Save to localStorage history
+              const withdrawals = JSON.parse(localStorage.getItem("withdrawals")) || [];
+              withdrawals.push({
+                  bank,
+                  accountNumber,
+                  amount,
+                  date: new Date().toLocaleString()
+              });
+              localStorage.setItem("withdrawals", JSON.stringify(withdrawals));
+
+              // Update last withdraw date
+              localStorage.setItem("lastWithdrawDate", today);
+
+              // Reload history
+              loadHistory();
+
+              form.reset();
+          })
+          .catch(() => alert("❌ Failed to send withdrawal request!"));
+    });
+
+    // Load history on page load
+    loadHistory();
+</script>
+
+</body>
+  </html>
